@@ -4,10 +4,6 @@ import os
 
 app = Flask(__name__)
 
-# ATENÇÃO: Esta é uma simulação de banco de dados.
-# Em um ambiente serverless como o Vercel, esta variável não será persistente entre as requisições.
-# A fila será apagada a cada nova chamada. Para persistência, você precisaria de um banco de dados externo.
-# Exemplo: Vercel KV ou um banco de dados como o PostgreSQL.
 _queue = []
 
 def get_queue():
@@ -24,12 +20,9 @@ def process_message():
     message = event.get('message', {})
     user = event.get('user', {})
     username = user.get('displayName', 'Usuário Desconhecido')
-    text = message.get('argumentText', '').strip()
+    text = message.get('text', '').strip().lower()
 
-    response_text = ""
-    command = text.split()[0] if text else ""
-
-    if command == '/filadeploy':
+    if "filadeploy" in text:
         queue = get_queue()
         if username in queue:
             position = queue.index(username) + 1
@@ -41,7 +34,7 @@ def process_message():
             response_text = f"Olá, {username}! Você entrou na fila de deploy na posição #{position}."
         return jsonify({"text": response_text})
 
-    elif command == '/deployfeito':
+    elif "deployfeito" in text:
         queue = get_queue()
         if not queue:
             return jsonify({"text": "A fila de deploy já está vazia."})
@@ -56,7 +49,7 @@ def process_message():
             response_text += f"\n\nAgora é a vez de @{next_in_line} fazer o deploy. 🎉"
         return jsonify({"text": response_text})
 
-    elif command == '/verfila':
+    elif "verfila" in text:
         queue = get_queue()
         if not queue:
             return jsonify({"text": "A fila de deploy está vazia no momento."})
@@ -64,9 +57,5 @@ def process_message():
         queue_list = "\n".join([f"#{i+1}: {user}" for i, user in enumerate(queue)])
         response_text = f"**Fila de Deploy:**\n{queue_list}"
         return jsonify({"text": response_text})
-
-    else:
-        return jsonify({"text": "Comando não reconhecido. Tente usar /filadeploy, /deployfeito ou /verfila."})
-
-if __name__ == '__main__':
-    app.run(debug=True)
+    
+    return jsonify({"text": "Comando não reconhecido. Use 'filadeploy', 'deployfeito' ou 'verfila'."})
